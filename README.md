@@ -71,7 +71,7 @@ Windows 桌面端程序，用来在电脑上跑云运动的步。距离、配速
 
 ## 文件校验
 
-发布包的 SHA-256：
+Release 附件 `AuroraRun.exe` 的 SHA-256：
 
 ```
 17C10218A9465B36C4B90C3245EB74B88245D63A54B8EF64A4DC0D40B717CDE4
