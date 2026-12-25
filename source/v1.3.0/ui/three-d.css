@@ -1,0 +1,292 @@
+/* ══════════════════════════════════════════════════════════════════
+   AuroraRun · 3D 渲染层
+   ------------------------------------------------------------------
+   设计约束（针对无独显 / 16G 内存设备）：
+   1. 不用 WebGL、不引外部库 —— 星场用 Canvas 2D 手写透视投影
+   2. 卡片不用 preserve-3d —— 该属性在 Chromium 中会使 backdrop-filter
+      的毛玻璃退化为纯色，视觉收益远小于损失
+   3. 倾斜角度控制在 ±7° 内，避免文字可读性下降
+   4. 全部动效遵守 prefers-reduced-motion
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── 背景 3D 星场（远景，位于卡片之下） ── */
+.bg3d{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:0;
+  opacity:.95;
+  pointer-events:none;
+  will-change:transform;
+}
+
+/* ── 近景星场（位于卡片之上，做穿屏纵深） ── */
+.bg3d-top{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:6;              /* 高于 .shell(2)，低于 toast 层 */
+  pointer-events:none;
+  opacity:.9;
+  /* 不用 mix-blend-mode:screen：整层混合合成开销高，
+     canvas 本身透明，普通 alpha 叠加效果差别很小 */
+}
+
+/* ── 卡片 3D 倾斜容器 ── */
+.dash-grid,
+.settings-grid,
+.track-layout,
+.rec-wrap{
+  perspective:1500px;
+  perspective-origin:50% 22%;
+}
+
+/* ── 卡片加一层深底 ──
+   星场在卡片后面透出来，会让正文对比度下降。
+   保留原有白色渐变（负责玻璃质感），再叠一层暗底（负责可读性）。 */
+.card{
+  background:
+    linear-gradient(158deg,rgba(255,255,255,.055),rgba(255,255,255,.018)),
+    rgba(9,14,26,.46);
+}
+
+/* ── 记录条目：比卡片更实，长段文字要读得清 ── */
+.rec-item{
+  background:
+    linear-gradient(158deg,rgba(255,255,255,.045),rgba(255,255,255,.015)),
+    rgba(9,14,26,.62);
+}
+.rec-item:hover{
+  background:
+    linear-gradient(158deg,rgba(34,211,238,.06),rgba(255,255,255,.018)),
+    rgba(10,16,28,.66);
+}
+
+/* ── 统计格与达标进度：数字区域优先清晰 ── */
+.rec-stat,
+.goal-bar{
+  background:
+    linear-gradient(158deg,rgba(255,255,255,.055),rgba(255,255,255,.02)),
+    rgba(9,14,26,.52);
+}
+.goal-bar{
+  background:
+    linear-gradient(158deg,rgba(167,139,250,.075),rgba(255,255,255,.02)),
+    rgba(9,14,26,.5);
+}
+
+/* ── 卡片本体 ── */
+.card{
+  transform:rotateX(0) rotateY(0) translateZ(0);
+  transform-origin:center center;
+  backface-visibility:hidden;
+  will-change:transform;
+}
+.card.tilt-on{
+  transition:
+    transform .14s cubic-bezier(.2,.8,.3,1),
+    box-shadow .3s var(--ease),
+    border-color .3s var(--ease);
+}
+
+/* 鼠标跟随高光（用伪元素，不占文档流） */
+.card::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .3s var(--ease);
+  background:radial-gradient(
+    480px circle at var(--mx,50%) var(--my,50%),
+    rgba(34,211,238,.13) 0%,
+    rgba(167,139,250,.075) 34%,
+    rgba(244,114,182,.03) 55%,
+    transparent 70%
+  );
+  z-index:1;
+}
+.card.tilt-on::after{opacity:1}
+
+/* 倾斜时的投影偏移，做出离地感 */
+.card.tilt-on:hover{
+  box-shadow:
+    0 34px 68px -26px rgba(0,0,0,.86),
+    0 6px 18px -8px rgba(34,211,238,.10),
+    inset 0 1px 0 rgba(255,255,255,.07);
+  border-color:rgba(34,211,238,.16);
+}
+
+/* ── 距离环：轻微俯视 ── */
+.ring-wrap{
+  perspective:1000px;
+  perspective-origin:50% 45%;
+}
+.ring{
+  transform:rotate(-90deg) rotateX(15deg) scale(1.01);
+  transform-origin:50% 50%;
+  filter:drop-shadow(0 14px 22px rgba(34,211,238,.14));
+  transition:transform .5s var(--ease), filter .5s var(--ease);
+}
+.ring-center{
+  transform:translateY(-2px);
+}
+
+/* 环下方的影：给俯视透视一个落点，否则悬空感不对 */
+.ring-wrap::after{
+  content:"";
+  position:absolute;
+  left:50%;
+  bottom:14%;
+  width:158px;
+  height:24px;
+  transform:translateX(-50%);
+  border-radius:50%;
+  background:radial-gradient(ellipse at center,
+    rgba(34,211,238,.20) 0%,
+    rgba(167,139,250,.10) 42%,
+    transparent 72%);
+  filter:blur(9px);
+  pointer-events:none;
+  z-index:0;
+}
+.ring{position:relative;z-index:1}
+/* 环内数字加内阴影，压出下沉感 */
+.ring-input{
+  text-shadow:0 2px 12px rgba(167,139,250,.32), 0 0 32px rgba(34,211,238,.16);
+}
+
+/* ── 左侧导航：悬浮抬起 ── */
+.rail{
+  perspective:700px;
+}
+.rail-item{
+  transform:translateZ(0);
+  transition:color .22s, background .22s, transform .2s var(--ease), box-shadow .2s var(--ease);
+}
+.rail-item:hover{
+  transform:translateZ(16px) scale(1.05);
+  box-shadow:0 12px 26px -14px rgba(34,211,238,.42);
+}
+.rail-item:active{
+  transform:translateZ(6px) scale(.99);
+}
+.rail-item.on{
+  transform:translateZ(8px);
+  box-shadow:0 10px 24px -14px rgba(34,211,238,.55);
+}
+
+/* ── 登录卡：3D 翻转入场 ── */
+.login{
+  perspective:1400px;
+  perspective-origin:50% 40%;
+}
+.login-card{
+  animation:cardIn3d .78s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes cardIn3d{
+  0%{
+    opacity:0;
+    transform:rotateX(-16deg) rotateY(6deg) translateY(34px) scale(.955);
+    filter:blur(6px);
+  }
+  60%{
+    opacity:1;
+    filter:blur(0);
+  }
+  100%{
+    opacity:1;
+    transform:rotateX(0) rotateY(0) translateY(0) scale(1);
+    filter:blur(0);
+  }
+}
+
+/* ── 视图切换：3D 推入 ── */
+@keyframes viewIn3d{
+  from{opacity:0;transform:perspective(1200px) translateY(14px) rotateX(3.5deg)}
+  to{opacity:1;transform:perspective(1200px) translateY(0) rotateX(0)}
+}
+.view{
+  animation:viewIn3d .42s cubic-bezier(.16,1,.3,1);
+}
+
+/* ── 记录条目：轻微抬升 ── */
+.rec-item{
+  transform:translateZ(0);
+  transition:transform .22s var(--ease), border-color .22s var(--ease), box-shadow .22s var(--ease);
+}
+.rec-item:hover{
+  transform:translateY(-2px) scale(1.006);
+  border-color:rgba(34,211,238,.22);
+  box-shadow:0 16px 36px -22px rgba(34,211,238,.34);
+}
+
+/* ── 记录条目：滚动进场的 3D 堆叠上浮 ──
+   用 animation + fill-mode:backwards：
+     · backwards 只保证延迟期间保持起始态，动画结束即释放 transform
+     · 若用 both，结束态的 transform 会盖住 :hover，鼠标悬浮失效 */
+.rec-item.rec-in{
+  animation:recIn .62s cubic-bezier(.16,1,.3,1) backwards;
+  animation-delay:var(--d, 0ms);
+}
+@keyframes recIn{
+  from{
+    opacity:0;
+    transform:perspective(900px) translateY(34px) rotateX(-9deg) scale(.968);
+  }
+  55%{ opacity:1; }
+  to{
+    opacity:1;
+    transform:perspective(900px) translateY(0) rotateX(0) scale(1);
+  }
+}
+
+/* ── 统计四宫格：从左往右依次浮起 ── */
+.rec-stat.rec-in{
+  animation:statIn .58s cubic-bezier(.16,1,.3,1) backwards;
+}
+@keyframes statIn{
+  from{opacity:0;transform:perspective(800px) translateY(18px) rotateX(-6deg)}
+  to{opacity:1;transform:perspective(800px) translateY(0) rotateX(0)}
+}
+
+/* ── 达标进度条：从下往上展开 ── */
+.goal-bar.rec-in{
+  animation:goalIn .6s cubic-bezier(.16,1,.3,1) 90ms backwards;
+}
+@keyframes goalIn{
+  from{opacity:0;transform:perspective(800px) translateY(14px) rotateX(-4deg)}
+  to{opacity:1;transform:perspective(800px) translateY(0) rotateX(0)}
+}
+
+/* ── 统计格：数字发光 ── */
+.rs-cell b{
+  text-shadow:0 0 26px rgba(167,139,250,.26);
+}
+
+/* ── 预设按钮 / 主按钮：按下反馈 ── */
+.preset:active,
+.btn-ghost:active,
+.btn-primary:active,
+.btn-run:active{
+  transform:scale(.975) translateY(1px);
+}
+
+/* ── 降级：用户偏好减少动效 ── */
+@media (prefers-reduced-motion: reduce){
+  .card,
+  .card::after,
+  .ring,
+  .rail-item,
+  .rec-item,
+  .login-card,
+  .view{
+    animation:none !important;
+    transition:none !important;
+    transform:none !important;
+  }
+  .card::after{display:none}
+}
