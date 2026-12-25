@@ -2,7 +2,9 @@
 
 Windows 桌面端程序，用来在电脑上跑云运动的步。距离、配速、步频在界面上点几下就能定，跑完的记录按月归档，随时翻。
 
-下载 `AuroraRun.exe` 双击打开，免安装。
+**[⬇ 下载 AuroraRun.exe](https://github.com/advice0922/AuroraRun/releases/latest)** · 双击打开，免安装。
+
+当前版本 `v1.2.0`，适配云运动 `3.6.7`（已验证）。
 
 ---
 
