@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AuroraRun · 云运动极光台</title>
+<link rel="stylesheet" href="/ui/app.css">
+<link rel="stylesheet" href="/ui/three-d.css">
+</head>
+<body>
+
+<!-- ═══════════ 极光背景 ═══════════ -->
+<div class="aurora" aria-hidden="true">
+  <canvas id="bg3d" class="bg3d"></canvas>
+  <span class="blob b1"></span>
+  <span class="blob b2"></span>
+  <span class="blob b3"></span>
+  <span class="blob b4"></span>
+  <span class="grid"></span>
+  <span class="vignette"></span>
+</div>
+
+<!-- ═══════════ 卡密门 ═══════════ -->
+<div id="licenseScreen" class="login hidden">
+  <div class="login-card license-card">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 48 48" fill="none">
+          <defs>
+            <linearGradient id="lgk" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#8ef0ff"/>
+              <stop offset="0.5" stop-color="#7aa2ff"/>
+              <stop offset="1" stop-color="#c99cff"/>
+            </linearGradient>
+          </defs>
+          <path d="M24 5l4.6 9.6 10.6 1.5-7.7 7.4 1.9 10.5L24 28.9 14.6 34l1.9-10.5L8.8 16.1l10.6-1.5z"
+                fill="url(#lgk)" opacity=".92"/>
+          <circle cx="24" cy="24" r="17" stroke="url(#lgk)" stroke-width="1.2" opacity=".5" fill="none"/>
+          <path d="M17 24.5l4.3 4.2 9.4-9.6" stroke="#0b1220" stroke-width="2.4"
+                stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>AuroraRun</h1>
+        <p>授权验证 · 请输入卡密</p>
+      </div>
+    </div>
+
+    <div class="login-form">
+      <label class="field">
+        <span>卡密</span>
+        <input id="inCard" type="text" placeholder="AUR-XXXX-XXXX-XXXX-XXXX"
+               autocomplete="off" spellcheck="false" maxlength="40">
+      </label>
+
+      <button id="btnActivate" class="btn-primary">
+        <span class="btn-txt">验证卡密</span>
+        <span class="btn-glow"></span>
+      </button>
+
+      <div id="licMsg" class="msg"></div>
+
+      <div id="licTicket" class="lic-ticket hidden">
+        <div class="lic-row"><span>授权卡</span><b id="licCard">-</b></div>
+        <div class="lic-row"><span>票据剩余</span><b id="licLeft">-</b></div>
+        <div class="lic-bar"><i id="licBar"></i></div>
+        <div class="lic-hint">票据到期前无需重复输入；到期后联网自动续期</div>
+      </div>
+
+      <div class="login-foot">
+        <button id="btnLicCfg" class="link">服务器设置</button>
+        <span class="dot-sep"></span>
+        <span class="ver">v1.1.0 · 卡密门禁</span>
+      </div>
+    </div>
+
+    <div id="licCfgPanel" class="lic-cfg hidden">
+      <label class="field">
+        <span>卡密服务器</span>
+        <input id="inLicBase" type="text" placeholder="http://127.0.0.1:8000" spellcheck="false">
+      </label>
+      <label class="field">
+        <span>应用 ID</span>
+        <input id="inLicApp" type="text" placeholder="62c4000c04daad3d" spellcheck="false">
+      </label>
+      <div class="lic-cfg-btns">
+        <button id="btnLicCfgSave" class="btn-primary sm"><span class="btn-txt">保存</span></button>
+        <button id="btnLicCfgBack" class="link">返回</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ 登录屏 ═══════════ -->
+<div id="loginScreen" class="login hidden">
+  <div class="login-card">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 48 48" fill="none">
+          <defs>
+            <linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#22D3EE"/>
+              <stop offset="55%" stop-color="#A78BFA"/>
+              <stop offset="100%" stop-color="#F472B6"/>
+            </linearGradient>
+          </defs>
+          <circle cx="24" cy="24" r="17" stroke="url(#lg1)" stroke-width="2.5" stroke-dasharray="76 30" stroke-linecap="round"/>
+          <path d="M15 29 L24 14 L33 29" stroke="url(#lg1)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="24" cy="30" r="2.6" fill="url(#lg1)"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>AuroraRun</h1>
+        <p>云运动极光台</p>
+      </div>
+    </div>
+
+    <div class="login-form">
+      <label class="field">
+        <span>学号</span>
+        <input id="inUser" type="text" placeholder="请输入学号" autocomplete="username" spellcheck="false">
+      </label>
+      <label class="field">
+        <span>密码</span>
+        <input id="inPass" type="password" placeholder="请输入密码" autocomplete="current-password">
+      </label>
+      <div class="field-row">
+        <label class="field grow">
+          <span>学校代码</span>
+          <input id="inSchool" type="text" value="216" spellcheck="false">
+        </label>
+        <label class="switch">
+          <input id="inFresh" type="checkbox">
+          <span class="sw-track"><span class="sw-dot"></span></span>
+          <span class="sw-label">新设备</span>
+        </label>
+      </div>
+
+      <button id="btnLogin" class="btn-primary">
+        <span class="btn-txt">连接学校</span>
+        <span class="btn-glow"></span>
+      </button>
+
+      <div id="loginMsg" class="msg"></div>
+
+      <div class="login-foot">
+        <button id="btnSchools" class="link">加载学校列表</button>
+        <span class="dot-sep"></span>
+        <span class="ver">v1.0.0 · 协议 3.6.7</span>
+      </div>
+    </div>
+
+    <div id="schoolPanel" class="school-panel hidden">
+      <div class="sp-head">
+        <input id="spSearch" type="text" placeholder="搜索学校名称…">
+        <button id="spClose" class="icon-btn">✕</button>
+      </div>
+      <div id="spList" class="sp-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ 主界面 ═══════════ -->
+<div id="shell" class="shell hidden">
+
+  <aside class="rail">
+    <div class="rail-logo">
+      <svg viewBox="0 0 32 32" fill="none">
+        <circle cx="16" cy="16" r="11" stroke="url(#lg2)" stroke-width="2" stroke-dasharray="52 20" stroke-linecap="round"/>
+        <path d="M10 19.5 L16 9.5 L22 19.5" stroke="url(#lg2)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#22D3EE"/><stop offset="100%" stop-color="#A78BFA"/>
+        </linearGradient></defs>
+      </svg>
+    </div>
+
+    <nav class="rail-nav">
+      <button class="rail-item on" data-nav="dash" title="控制台">
+        <svg viewBox="0 0 24 24"><path d="M4 13h6V4H4v9zm10 7h6V11h-6v9zM4 20h6v-5H4v5zm10-11h6V4h-6v5z"/></svg>
+        <span>控制台</span>
+      </button>
+      <button class="rail-item" data-nav="records" title="记录">
+        <svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5" stroke="#070B14" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span>记录</span>
+      </button>
+      <button class="rail-item" data-nav="track" title="轨迹">
+        <svg viewBox="0 0 24 24"><path d="M3 17c3-1 4-6 7-6s4 5 7 4 4-6 4-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>轨迹</span>
+      </button>
+      <button class="rail-item" data-nav="logs" title="日志">
+        <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5" stroke="#070B14" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span>日志</span>
+      </button>
+      <button class="rail-item" data-nav="settings" title="设置">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
+        <span>设置</span>
+      </button>
+    </nav>
+
+    <button id="btnLogout" class="rail-out" title="退出登录">
+      <svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M11 12H3M7 8l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </aside>
+
+  <main class="main">
+    <!-- 顶栏 -->
+    <header class="topbar">
+      <div class="tb-left">
+        <h2 id="viewTitle">控制台</h2>
+        <span id="viewSub" class="tb-sub">实时追踪与上报</span>
+      </div>
+      <div class="tb-right">
+        <div id="netPill" class="pill pill-idle">
+          <i class="dot"></i><span>待机</span>
+        </div>
+        <div class="user-chip">
+          <div id="avatar" class="avatar">—</div>
+          <div class="user-meta">
+            <strong id="uName">未登录</strong>
+            <small id="uSchool">—</small>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="views">
+
+      <!-- ───── 控制台 ───── -->
+      <section class="view on" data-view="dash">
+        <div class="dash-grid">
+
+          <!-- 左：距离环 -->
+          <div class="card card-ring">
+            <div class="card-head">
+              <h3>本次目标</h3>
+              <span class="tag" id="tagArea">未选跑区</span>
+            </div>
+
+            <div class="ring-wrap">
+              <svg class="ring" viewBox="0 0 220 220">
+                <defs>
+                  <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#22D3EE"/>
+                    <stop offset="50%" stop-color="#A78BFA"/>
+                    <stop offset="100%" stop-color="#F472B6"/>
+                  </linearGradient>
+                  <filter id="ringGlow"><feGaussianBlur stdDeviation="4.5" result="b"/>
+                    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                  </filter>
+                </defs>
+                <circle class="ring-bg" cx="110" cy="110" r="92"/>
+                <circle id="ringFg" class="ring-fg" cx="110" cy="110" r="92" filter="url(#ringGlow)"/>
+              </svg>
+              <div class="ring-center">
+                <div class="ring-num"><input id="distNum" class="ring-input" type="text" inputmode="decimal" value="1200" spellcheck="false"><em>m</em></div>
+                <div class="ring-cap">目标距离 · 可输入小数</div>
+              </div>
+            </div>
+
+            <input id="distRange" class="slider" type="range" min="400" max="5000" step="10" value="1200">
+            <div class="presets">
+              <button class="preset" data-d="800">800</button>
+              <button class="preset on" data-d="1200">1200</button>
+              <button class="preset" data-d="1600">1600</button>
+              <button class="preset" data-d="2000">2000</button>
+              <button class="preset" data-d="2400">2400</button>
+            </div>
+          </div>
+
+          <!-- 中：参数 -->
+          <div class="card card-params">
+            <div class="card-head">
+              <h3>运行参数</h3>
+              <button id="btnResetParams" class="link sm">恢复默认</button>
+            </div>
+
+            <label class="field">
+              <span>跑区</span>
+              <select id="selArea"></select>
+            </label>
+
+            <div class="param-block">
+              <div class="pb-head">
+                <span>配速区间</span>
+                <b id="paceVal" class="mono">5.5 – 6.5</b>
+              </div>
+              <div class="dual-range" data-for="pace">
+                <input id="paceLo" type="range" min="3" max="12" step="0.1" value="5.5">
+                <input id="paceHi" type="range" min="3" max="12" step="0.1" value="6.5">
+                <div class="dr-track"><div id="paceFill" class="dr-fill"></div></div>
+              </div>
+              <div class="pb-hint">单位 min/km，区间越窄越像同一个人</div>
+            </div>
+
+            <div class="param-block">
+              <div class="pb-head">
+                <span>步频区间</span>
+                <b id="cadVal" class="mono">165 – 180</b>
+              </div>
+              <div class="dual-range" data-for="cad">
+                <input id="cadLo" type="range" min="120" max="220" step="1" value="165">
+                <input id="cadHi" type="range" min="120" max="220" step="1" value="180">
+                <div class="dr-track"><div id="cadFill" class="dr-fill"></div></div>
+              </div>
+              <div class="pb-hint">单位 spm，正常跑步在 160–185</div>
+            </div>
+          </div>
+
+          <!-- 右：人脸 + 启动 -->
+          <div class="card card-launch">
+            <div class="card-head">
+              <h3>人脸素材</h3>
+              <span class="tag tag-dim" id="faceCount">0 张</span>
+            </div>
+
+            <div id="faceBox" class="face-box">
+              <div class="face-empty">
+                <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="9" r="3.4" stroke="currentColor" stroke-width="1.6"/><path d="M5 20c1.4-3.6 4-5.2 7-5.2s5.6 1.6 7 5.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                <p>未上传</p>
+              </div>
+            </div>
+
+            <input id="faceInput" type="file" accept="image/jpeg,image/png" multiple hidden>
+            <button id="btnFace" class="btn-ghost">上传人脸图</button>
+
+            <div class="launch-area">
+              <div class="launch-meta">
+                <div><span>目标</span><b id="lmDist" class="mono">1200 m</b></div>
+                <div><span>跑区</span><b id="lmArea">—</b></div>
+              </div>
+              <button id="btnRun" class="btn-run">
+                <span class="br-txt">开始上报</span>
+                <span class="br-shine"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 底部：进度 + 迷你日志 -->
+          <div class="card card-progress">
+            <div class="card-head">
+              <h3>当前任务</h3>
+              <span class="tag" id="jobIdTag">—</span>
+            </div>
+            <div class="prog-line">
+              <div class="prog-bar"><div id="progFill" class="prog-fill"></div></div>
+              <b id="progPct" class="mono">0%</b>
+            </div>
+            <div class="prog-stage" id="progStage">尚未开始</div>
+            <div class="prog-stats">
+              <div><span>状态</span><b id="psState">待机</b></div>
+              <div><span>耗时</span><b id="psTime" class="mono">0.0s</b></div>
+              <div><span>距离</span><b id="psDist" class="mono">—</b></div>
+            </div>
+          </div>
+
+          <div class="card card-minilog">
+            <div class="card-head">
+              <h3>实时内核日志</h3>
+              <button class="link sm" data-nav="logs">展开</button>
+            </div>
+            <div id="miniLog" class="mini-log"></div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ───── 记录 ───── -->
+      <section class="view" data-view="records">
+        <div class="rec-toolbar">
+          <button id="btnLoadRec" class="btn-ghost">刷新记录</button>
+          <span class="hint-txt" id="recHint">尚未拉取</span>
+        </div>
+        <div id="recStat" class="rec-stat"></div>
+        <div id="recWrap" class="rec-wrap">
+          <div class="empty-state">
+            <p>点击「刷新记录」拉取本学期数据</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ───── 轨迹 ───── -->
+      <section class="view" data-view="track">
+        <div class="track-layout">
+          <div class="card track-card map-card">
+            <div class="card-head">
+              <h3>轨迹绘制</h3>
+              <div class="head-actions">
+                <select id="trackArea" class="track-area-sel"></select>
+                <span class="tag" id="trackTag">未载入</span>
+                <button id="btnMapStyle" class="link sm">卫星</button>
+              </div>
+            </div>
+
+            <div id="mapBox" class="map-box">
+              <div id="mapTip" class="map-tip">正在初始化地图…</div>
+            </div>
+
+            <div class="track-ctrl">
+              <button id="btnDrawStart" class="btn-ghost">开始绘制</button>
+              <button id="btnDrawUndo" class="btn-ghost">撤销</button>
+              <button id="btnDrawClear" class="btn-ghost">清空</button>
+              <button id="btnDrawCheck" class="btn-ghost">校验</button>
+              <button id="btnImportTrack" class="btn-ghost">导入轨迹</button>
+              <button id="btnSaveTrack" class="btn-ghost accent">保存轨迹</button>
+              <input id="trackFileIn" type="file" accept=".json" hidden>
+            </div>
+            <p class="note map-note">
+              围栏与打卡点仅作参考；轨迹首尾会自动重合闭合，保存前仍会经本地校验（闭合与里程）。
+            </p>
+          </div>
+
+          <div class="card track-side">
+            <div class="card-head"><h3>形态指标</h3></div>
+            <div id="trackStats" class="stat-list">
+              <div class="stat-row"><span>采样点</span><b class="mono">—</b></div>
+            </div>
+            <div class="divider"></div>
+            <p class="note" id="trackNote">
+              点「开始绘制」在地图上依次点击落点，首尾自动闭合；
+              也可点「载入」读取本机已存底座后微调。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ───── 日志 ───── -->
+      <section class="view" data-view="logs">
+        <div class="card log-card">
+          <div class="card-head">
+            <h3>内核日志</h3>
+            <div class="head-actions">
+              <span class="tag" id="logCount">0 条</span>
+              <button id="btnClearLog" class="link sm">清空</button>
+              <label class="mini-check"><input id="autoScroll" type="checkbox" checked>跟随</label>
+            </div>
+          </div>
+          <div id="fullLog" class="full-log"></div>
+        </div>
+      </section>
+
+      <!-- ───── 设置 ───── -->
+      <section class="view" data-view="settings">
+        <div class="settings-grid">
+          <div class="card">
+            <div class="card-head"><h3>账号信息</h3></div>
+            <div id="acctInfo" class="kv-list">
+              <div class="kv"><span>姓名</span><b id="setName">—</b></div>
+              <div class="kv"><span>学号</span><b id="setUser">—</b></div>
+              <div class="kv"><span>学校</span><b id="setSchool">—</b></div>
+              <div class="kv"><span>学校代码</span><b id="setCode" class="mono">—</b></div>
+              <div class="kv"><span>设备名</span><b id="setDev" class="mono">—</b></div>
+              <div class="kv"><span>设备 UUID</span><b id="setUuid" class="mono small">—</b></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>运行环境</h3></div>
+            <div class="kv-list">
+              <div class="kv"><span>协议内核</span><b id="setMoli" class="mono small">—</b></div>
+              <div class="kv"><span>渲染引擎</span><b>WebView2 · Edge Chromium</b></div>
+              <div class="kv"><span>素材目录</span><b id="setFaceDir" class="mono small">—</b></div>
+              <div class="kv"><span>会话文件</span><b class="mono small">data\session.json</b></div>
+            </div>
+            <div class="divider"></div>
+            <div class="setting-actions">
+              <button id="btnOpenFaceDir" class="btn-ghost">打开素材目录</button>
+              <button id="btnClearSession" class="btn-ghost danger">清除登录状态</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>地图</h3></div>
+            <label class="field">
+              <span>高德 Key</span>
+              <input id="inMapKey" type="text" placeholder="Web端(JS API) Key" spellcheck="false" autocomplete="off">
+            </label>
+            <label class="field">
+              <span>安全密钥</span>
+              <input id="inMapSec" type="text" placeholder="securityJsCode（可留空）" spellcheck="false" autocomplete="off">
+            </label>
+            <p class="note">仅存本机，用于轨迹绘制与学校定位；申请入口 console.amap.com/dev/key/app</p>
+            <div class="setting-actions">
+              <button id="btnMapSave" class="btn-ghost">保存</button>
+              <button id="btnGeoBuild" class="btn-ghost">批量生成学校定位</button>
+            </div>
+            <div id="geoHint" class="note small-hint"></div>
+          </div>
+
+          <div class="card span2">
+            <div class="card-head"><h3>关于</h3></div>
+            <p class="note">
+              AuroraRun 是基于 moli 协议内核重写的桌面外壳，界面层使用系统 WebView2 渲染，
+              不额外占用显卡与内存。轨迹生成、上报链路、人脸抽查策略全部复用 moli 已验证实现。
+            </p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- 近景星场：压在卡片之上，做出穿屏纵深 -->
+<canvas id="bg3dTop" class="bg3d-top" aria-hidden="true"></canvas>
+
+<!-- 温馨提示弹窗：关闭按钮需连点 3 次 -->
+<div id="noticeModal" class="notice-mask">
+  <div class="notice-card" role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
+    <div class="notice-glow"></div>
+    <div class="notice-icon">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M12 3.2 21.2 20H2.8L12 3.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M12 9.4v4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="12" cy="17" r=".95" fill="currentColor"/>
+      </svg>
+    </div>
+    <h2 id="noticeTitle" class="notice-title">温馨提示</h2>
+    <div class="notice-body">
+      <p>本软件仅供<strong>学习交流参考</strong>使用，请勿用于任何违规用途。</p>
+      <p>由此产生的一切后果由使用者自行承担。</p>
+    </div>
+    <button id="noticeClose" class="notice-btn">
+      <span class="nb-txt">我已阅读并知晓</span>
+      <span id="noticeCount" class="nb-count">3</span>
+    </button>
+    <p class="notice-tip">需依次点击 <b id="noticeTotal">3</b> 次方可关闭</p>
+  </div>
+</div>
+
+<!-- 导入轨迹弹窗：本地轨迹库分页列表 + 添加轨迹 -->
+<div id="importModal" class="dlg-mask" hidden>
+  <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="impTitle">
+    <div class="dlg-head">
+      <div class="dlg-title-wrap">
+        <h2 id="impTitle" class="dlg-title">导入轨迹</h2>
+        <span id="impTotal" class="dlg-sub">0 条</span>
+      </div>
+      <div class="dlg-head-actions">
+        <button id="impAdd" class="dlg-add">添加轨迹</button>
+        <button id="impClose" class="dlg-x" aria-label="关闭">✕</button>
+      </div>
+    </div>
+    <div id="impList" class="imp-list">
+      <p class="imp-empty">列表读取中…</p>
+    </div>
+    <div class="dlg-foot">
+      <button id="impPrev" class="pager-btn">‹ 上一页</button>
+      <span id="impPage" class="pager-num">1/1</span>
+      <button id="impNext" class="pager-btn">下一页 ›</button>
+    </div>
+    <input id="impAddFile" type="file" accept=".json" hidden>
+  </div>
+</div>
+
+<script src="/ui/app.js"></script>
+<script src="/ui/three-d.js"></script>
+</body>
+</html>
