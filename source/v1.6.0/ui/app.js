@@ -538,7 +538,7 @@ const MAP = {
   area: '', code: '', loaded: false,
 };
 
-const DEFAULT_CENTER = [120.113963, 30.930604];   // 湖州健康职业学院
+const DEFAULT_CENTER = [116.397428, 39.90923];   // 中性默认视野，跟具体学校无关；设置页填好坐标后会自动定位
 
 function loadAMapSDK() {
   return new Promise((res, rej) => {
